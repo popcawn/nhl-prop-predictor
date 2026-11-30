@@ -360,6 +360,7 @@
           <span style="margin-left:auto;display:flex;gap:6px"><button class="ss" id="closeNow" title="Close fills itself in the 15 minutes before puck drop while the app is open (odds settings). This fills it NOW on every open bet whose game hasn't started, from your books' current price (1 credit per market per game)">⚡ Closing prices</button><button class="ss" id="settleNow">🤖 Settle now</button></span>
         </div>
         <div id="shadowAlert"></div>
+        <div id="dupWarn"></div>
         <div id="betBody"></div>
         <details style="margin-top:12px"><summary style="cursor:pointer;font-size:13px;font-weight:700">⚙ More <span class="muted" style="font-weight:400">— background bets · how it was tested · backup</span></summary>
           <div class="sub" style="font-size:13px"><b>🏆 By sportsbook</b> <span class="muted">— every sport's settled bets, most profitable first</span><div id="bookStats"></div></div>
@@ -1065,8 +1066,24 @@ function renderCard(){
 }
 // ---- bet log: one summary line, then days -> bets
 const LOGOPEN=new Map();
+// ⚠ LOGGED TWICE (user 2026-11-30: "remove the duplicates and add the warning"). The same bet (game, player, market) can land in
+// the log twice when two devices log it before ☁ Sync catches up: the 📓 buttons only check this device's log. On Nov 30 the logs had
+// 33 such copies ($67 of stakes never placed, cleaned up by hand). Now a warning sits above the log; one tap keeps the copy that
+// knows most (a result, then a close, then the first one logged) and deletes the others — tombstoned, so every device drops them.
+function dupGroups(){ const m=new Map();
+  for(const b of bets){ if(!b||b.legs||!b.key||!b.market||b.market==='custom') continue; const k=b.game+'|'+b.key+'|'+b.market+'|'+String(b.ko||'').slice(0,13); (m.get(k)||m.set(k,[]).get(k)).push(b); }
+  const kn=b=>(b.result&&b.result!=='pending'?2:0)+(b.closeOdds?1:0);
+  return [...m.values()].filter(L=>L.length>1).map(L=>L.slice().sort((x,y)=>kn(y)-kn(x)||String(x.ts).localeCompare(String(y.ts)))); }
+function renderDupWarn(){ const el=document.getElementById('dupWarn'); if(!el) return; const G=dupGroups(); if(!G.length){ el.innerHTML=''; return; }
+  const t=b=>{ const d=new Date(b.ts); return isNaN(d)?'':d.toLocaleString([], {month:'short', day:'numeric', hour:'numeric', minute:'2-digit'}); };
+  el.innerHTML=`<div class="note" style="margin:0 0 10px;padding:10px 12px;font-size:13px;line-height:1.5"><b>⚠ Logged twice</b> — ${G.length===1?'this bet is':'these bets are'} in your log more than once, usually from logging on two devices before ☁ Sync caught up. If you placed ${G.length===1?'it':'each'} only once, keep one copy:`+
+    G.map((L,i)=>`<div style="margin-top:5px">• <b>${esc(L[0].player)}</b> ${esc(mktLabel(L[0].market))} ${esc(L[0].odds)} — ${L.length} copies (logged ${L.map(t).join(' and ')}) <button class="statussel dupkeep" data-i="${i}" style="padding:1px 8px;font-size:12px">🧹 keep one</button></div>`).join('')+
+    (G.length>1?`<div style="margin-top:6px"><button class="statussel dupkeep" data-i="all" style="padding:2px 9px;font-size:12px">🧹 keep one of each (${G.length})</button></div>`:'')+'</div>'; }
+document.addEventListener('click', e=>{ const b=e.target.closest&&e.target.closest('#dupWarn .dupkeep'); if(!b) return; const G=dupGroups(), L=b.dataset.i==='all'?G:[G[+b.dataset.i]].filter(Boolean);
+  const drop=new Set(); for(const g of L) for(const x of g.slice(1)) drop.add(x.id); if(!drop.size) return;
+  bets=bets.filter(x=>!drop.has(x.id)); saveBets(); renderBets(); });
 function renderBets(){
-  const body=$('betBody'); renderBank(); renderShadow();
+  const body=$('betBody'); renderBank(); renderShadow(); renderDupWarn();
   if(!bets.length){ body.innerHTML='<div class="muted">No bets yet. Log picks from the card or the 📓 buttons — results and CLV fill themselves in.</div>'; return; }
   const g=v=>v>0?'ev-pos':(v<0?'ev-neg':''), sgn=v=>(v>=0?'+':'')+v, pc=v=>sgn((v*100).toFixed(1))+'%', usdOn=!!BANK.amt, mny=v=>usdOn?(v>=0?'+':'')+exactUsd(v):sgn(v.toFixed(2))+'u', amt=v=>usdOn?exactUsd(v):v.toFixed(1)+'u', amtc=v=>usdOn?'$'+v.toFixed(2):v.toFixed(2)+'u';
   const cg=v=>v>0?'ev-pos':v<0?'clv-bad':'', plPill=v=>`<span class="plpill ${v>0.004?'pos':v<-0.004?'neg':'zero'}">${mny(v)}</span>`;   // red = worse than the close; the pill = money won / lost
