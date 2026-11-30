@@ -310,7 +310,7 @@
               <label title="for games you didn't have the app open for: after puck drop, Close comes from The Odds API's price history (your book 5 min before the start) — 10 credits per bet type per game"><input type="checkbox" id="autoHistChk"> + after puck drop from history <span class="muted">(10 credits per bet type per game)</span></label> <span id="histCost" class="muted"></span></div>
             <div><label title="BetMGM bets go on the card (real money, full stakes since Nov 23); every other book's would-be bets are logged to the background log and settled there — no money on them"><input type="checkbox" id="paperChk"> <b>🕶 Background only</b> <span class="muted">— track every bet the app would make, bet none — except BetMGM: real money since the Nov 8 review (full stakes since Nov 23) (untick = every book real, full stakes)</span></label></div>
             <div><b>Filters</b> <span class="muted">— bets that lost on last season's real prices. They're hidden but still priced, and tracked in the background (Log → ⚙ More)</span><br>
-              <label title="the edge is at FanDuel and none of your other books has that price: -58% on 16 bets last season, down in both halves"><input type="checkbox" class="filtchk" value="fdOnly"> Skip edges only FanDuel has <span class="muted">(-58% on 16 bets)</span></label> <label title="an edge of 10% or more is usually news (a scratch, a goalie change) the price already knows: 0 for 3 last season"><input type="checkbox" class="filtchk" value="ev10"> Skip 10%+ EV <span class="muted">(0 for 3)</span></label></div>
+              <label title="the edge is at FanDuel and none of your other books has that price: -58% on 16 bets last season, down in both halves"><input type="checkbox" class="filtchk" value="fdOnly"> Skip edges only FanDuel has <span class="muted">(-58% on 16 bets)</span></label> <label title="an edge of 7% or more is usually news (a scratch, a goalie change) the price already knows: 0 for 3 last season at 10%+; your BetMGM bets at 7%+ lost 26% (17 bets, down in both halves)"><input type="checkbox" class="filtchk" value="ev10"> Skip 7%+ EV <span class="muted">(BetMGM −26% on 17)</span></label></div>
             <div>Never pull below <input id="oddsReserve" type="number" min="0" step="10" style="width:70px;font-size:12px"> credits <span class="muted">(kept for your other apps on this key)</span></div>
             <div class="muted">A pull returns every US book for the same credits. Games are nightly — 8 games × 3 markets is 24 credits a pull — so prices are only pulled when you ask: use ⚡ on one game, or Pull tonight. The one automatic pull is the closing price above, only for games you have a bet on.</div>
           </div>
@@ -806,9 +806,12 @@ const confBadge=c=>`<span class="conf ${c.score>=0.8?'hi':c.score>=0.6?'md':'lo'
 // FILTERS (user, 2026-10-23: "add both filters"): bets that lost on last season's real prices (299 games) — edges only
 // FanDuel had (FanDuel the one best price among your books) lost 58% on 16, down in both halves; 10%+ EV went 0 for 3.
 // A filtered bet is still priced, never put on the card, and goes to the background log (SHADOW) so the trend can be watched
-const FILTERS={fdOnly:'only FanDuel had it', ev10:'10%+ EV'};
+// ✂️ 2026-11-29 (user: "i want to cut losing props"): the EV skip moved from 10% to 7% (the setting keeps its old name ev10). Your real
+// BetMGM bets: EV 7%+ 17 bets -26% (down in both halves) vs the rest 154 bets +8.1% flat (+7.3% / +8.9%), up 5 of 6 weeks.
+// Picked after seeing the results: re-check at the Dec 1 review.
+const FILTERS={fdOnly:'only FanDuel had it', ev10:'7%+ EV'};
 let FILT=Object.assign({fdOnly:true, ev10:true}, lsJ('nhlp_filt', {}));
-const filtWhy=c=>Object.keys(FILTERS).filter(k=>FILT[k]&&(k==='fdOnly'?c.book==='fanduel'&&c.solo:c.ev>=0.10));
+const filtWhy=c=>Object.keys(FILTERS).filter(k=>FILT[k]&&(k==='fdOnly'?c.book==='fanduel'&&c.solo:c.ev>=0.07));
 let CANDS=[], CARD=[], ROOM=null;
 // 🕶 BACKGROUND ONLY (user, 2026-10-27: "should we go all in on nfl and backgroudn nba and nhl" — yes: NHL was paused for
 // real money until the ~Nov 8 review): the card bets nothing; every bet it would have shown (not already in your log) goes to
