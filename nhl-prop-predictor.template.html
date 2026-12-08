@@ -691,7 +691,13 @@ const FD_SLIP='https://sportsbook.fanduel.com/addToBetslip', BOOK_HOME={fanatics
 // 💵 STAKE IN THE LINK (user, 2026-11-23: "add auto fill for betmgm"): a ONE-bet BetMGM link carries &stake=<the card's dollars>, so
 // the slip opens with the stake typed in. Links with several bets stay without it (one amount would fill every bet). Stakes under $1
 // are left out (BetMGM turned &stake=0.78 into $0.50 in the Oct 26 test). DraftKings / FanDuel links carry no stake.
-const mgmStake=(tks, usd)=>tks.length===1&&usd>=1?'&stake='+(Math.round(usd*100)/100):'';
+// 2026-12-08 (user: "betmgm stake autofill works with one bet but not multiple" -> picked "one button per stake amount"):
+// several BetMGM bets open as one button per dollar stake ("Open 3 on BetMGM · $1.5 each"), each link carrying that one stake;
+// bets under $1 share one button with no stake. Callers pass usd only when it is every bet's stake.
+const mgmStake=(tks, usd)=>usd>=1?'&stake='+(Math.round(usd*100)/100):'';
+// BetMGM picks -> [{usd|null, picks}] by dollar stake, biggest first; under $1 (or no bankroll) -> one group with no stake
+function mgmGroups(picks){ const m=new Map(); for(const c of picks){ const u=+c.stake>0&&unitUsd()?roundUsd(c.stake*unitUsd()):null, k=u>=1?u:null; (m.get(k)||m.set(k,[]).get(k)).push(c); }
+  return [...m].sort((a,b)=>(b[0]??-1)-(a[0]??-1)).map(([usd,L])=>({usd,picks:L})); }
 function bookLink(book, tks, usd){ if(!tks.length) return null; const st=String(CFG.state||'').toLowerCase();
   if(book==='fanduel'){ if(tks.some(x=>!x.m||!x.s)) return null; return tks.length===1?`${FD_SLIP}?marketId=${encodeURIComponent(tks[0].m)}&selectionId=${encodeURIComponent(tks[0].s)}`:FD_SLIP+'?'+tks.map((x,i)=>`marketId[${i}]=${encodeURIComponent(x.m)}&selectionId[${i}]=${encodeURIComponent(x.s)}`).join('&'); }
   if(book==='draftkings'){ if(tks.some(x=>!x.s)) return null; return 'https://sportsbook.draftkings.com/?outcomes='+tks.map(x=>encodeURIComponent(x.s)).join('+'); }
@@ -702,7 +708,11 @@ function bookLink(book, tks, usd){ if(!tks.length) return null; const st=String(
 function linkButtons(picks, label){ const by=new Map(), home=new Map(); let miss=0, noState=new Set();
   for(const c of picks){ const t=c.tk; if(t&&bookLink(t.b,[t])) (by.get(t.b)||by.set(t.b,[]).get(t.b)).push(t); else if(t&&BOOK_HOME[t.b]) (home.get(t.b)||home.set(t.b,[]).get(t.b)).push(c.name); else if(t&&(t.b==='betmgm'||t.b==='williamhill_us')&&!CFG.state) noState.add(bookName(t.b)); else miss++; }
   const usd1=picks.length===1&&+picks[0].stake>0&&unitUsd()?roundUsd(picks[0].stake*unitUsd()):null;
-  let h=''; for(const [b,tks] of by) h+=`<a class="ss" href="${esc(bookLink(b,tks,usd1))}" target="_blank" rel="noopener" title="opens ${esc(bookName(b))} with ${tks.length===1?'this bet':'these '+tks.length+' bets'} in the bet slip${b==='betmgm'&&mgmStake(tks, usd1)?` and $${usd1} typed in as the stake`:''} — check the price there">📲 ${label} ${esc(bookName(b))}${by.size>1?' ('+tks.length+')':''}</a> `;
+  let h=''; for(const [b,tks] of by){
+    if(b==='betmgm'&&tks.length>1){ const G=mgmGroups(picks.filter(c=>tks.includes(c.tk)));
+      if(G.length>1||G[0].usd){ h+=G.map(g=>{ const n=g.picks.length, T=g.picks.map(c=>c.tk);
+        return `<a class="ss" href="${esc(bookLink(b,T,g.usd))}" target="_blank" rel="noopener" title="opens BetMGM with ${n===1?'this bet':'these '+n+' bets'} in the bet slip${g.usd?` and $${g.usd} typed in as the stake${n>1?' on each':''}`:' — type the stake'+(n>1?'s':'')+' (under $1)'}. BetMGM takes one stake per link, so there is one button per stake: place these, then open the next — check the price there">📲 Open ${n>1?n+' ':''}on BetMGM · ${g.usd?'$'+g.usd+(n>1?' each':''):'type stake'+(n>1?'s':'')}</a> `; }).join(''); continue; } }
+    h+=`<a class="ss" href="${esc(bookLink(b,tks,usd1))}" target="_blank" rel="noopener" title="opens ${esc(bookName(b))} with ${tks.length===1?'this bet':'these '+tks.length+' bets'} in the bet slip${b==='betmgm'&&mgmStake(tks, usd1)?` and $${usd1} typed in as the stake`:''} — check the price there">📲 ${label} ${esc(bookName(b))}${by.size>1?' ('+tks.length+')':''}</a> `; }
   for(const [b,nm] of home) h+=`<a class="ss" href="${BOOK_HOME[b]}" target="_blank" rel="noopener" title="${esc(bookName(b))} gives no bet-slip link — find the bet there">🔎 ${esc(bookName(b))}: find ${esc(nm.join(', '))}</a> `;
   if(noState.size) h+=`<button class="ss statepick">📍 Pick your state for ${esc([...noState].join(' / '))} links</button> `;
   return h+(miss?`<span class="muted" style="font-size:12px">+ ${miss} not linked</span>`:''); }
