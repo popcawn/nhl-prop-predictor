@@ -271,7 +271,7 @@ bet-log history). See README.md for the model and its backtest.
   open all with a click and i fill it in"). Every bet keeps its own stake on the card; BetMGM links carry NO stake (single or
   open-all), one "Open all N on BetMGM" per book group. History: 10-25 a stake in a multi-bet link filled ONE amount on every
   bet (stake=2,3 filled nothing) -> one button per stake amount; 10-26 too many buttons -> a shared average stake; the user
-  rejected the average, and BetMGM turned &stake=0.78 into $0.50. Don't bring back link stakes or shared stakes.
+  rejected the average, and BetMGM turned &stake=0.78 into $0.50. Don't bring back shared or average stakes. 2026-12-08 (user picked it): several BetMGM bets = one button per dollar stake, each link carrying its own stake; under-$1 bets share one no-stake button.
 - BetMGM links = the bet slip on their SITE (a single bet's &stake= filled in on the user's iPhone
   2026-10-22: bet + stake filled in Safari). The user asked for the APP; nothing opens it from a link on their phone: /en/sportsapp/
   addresses (the only ones Apple's app-site-association lists) opened Safari, betmgm.onelink.me app links opened the App Store, and
