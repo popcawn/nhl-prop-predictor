@@ -357,7 +357,7 @@
         <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
           <span id="autoMsg" class="muted" style="font-size:12px"></span>
           <span id="syncNote" class="muted" style="font-size:12px"></span>
-          <span style="margin-left:auto;display:flex;gap:6px"><button class="ss" id="closeNow" title="Close fills itself in the 15 minutes before puck drop while the app is open (odds settings). This fills it NOW on every open bet whose game hasn't started, from your books' current price (1 credit per market per game)">⚡ Closing prices</button><button class="ss" id="settleNow">🤖 Settle now</button></span>
+          <span style="margin-left:auto;display:flex;gap:6px"><button class="ss" id="syncNowTop" title="pull every device's bets from the sync gist now and send this one's — press it on the phone too, so its bets go up">☁ Sync now</button><button class="ss" id="closeNow" title="Close fills itself in the 15 minutes before puck drop while the app is open (odds settings). This fills it NOW on every open bet whose game hasn't started, from your books' current price (1 credit per market per game)">⚡ Closing prices</button><button class="ss" id="settleNow">🤖 Settle now</button></span>
         </div>
         <div id="shadowAlert"></div>
         <div id="dupWarn"></div>
@@ -1299,7 +1299,7 @@ $('boardBody').addEventListener('click', e=>{ const b=e.target.closest('.logrow'
   if(logBet(c, pick?pick.stake:Math.max(0.1, Math.min(BET_CAP, Math.round(0.25*c.kelly*UNITS*10)/10)))) saveBets(); });
 $('cardBody').addEventListener('click', e=>{ const b=e.target.closest('.bskip'); if(b){ SKIP[b.dataset.skip]=Date.now(); lsW('nhlp_skip', SKIP); renderAll(); return; }
   if(e.target.closest('#unskip')){ for(const k of nightSkips()) delete SKIP[k]; lsW('nhlp_skip', SKIP); renderAll(); } });
-$('boardAll').onchange=renderBoard; $('pullAll').onclick=()=>pullAll(); $('settleNow').onclick=()=>autoSettle(true); $('closeNow').onclick=pullCloses;
+$('boardAll').onchange=renderBoard; $('pullAll').onclick=()=>pullAll(); $('settleNow').onclick=()=>autoSettle(true); $('syncNowTop').onclick=async()=>{ const b=$('syncNowTop'); if(!syncCfg().token){ location.href='../nfl-td-predictor/nfl-td-predictor.html#logSec'; return; } b.disabled=true; b.textContent='☁ syncing…'; try{ await syncNow(); }finally{ b.disabled=false; b.textContent='☁ Sync now'; } }; $('closeNow').onclick=pullCloses;
 $('autoCloseChk').checked=AUTO.close; $('autoHistChk').checked=AUTO.hist;
 $('autoCloseChk').onchange=e=>{ AUTO.close=e.target.checked; lsW('nhlp_auto', AUTO); if(AUTO.close) autoCloses(); };
 $('autoHistChk').onchange=e=>{ AUTO.hist=e.target.checked; lsW('nhlp_auto', AUTO); if(AUTO.hist) autoCloses(); };
